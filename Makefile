@@ -1,17 +1,17 @@
-GIT_ROOT ?= $(shell git rev-parse --show-toplevel)
+.PHONY: help format lint test
 
 help:	## Show all Makefile targets.
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[33m%-30s\033[0m %s\n", $$1, $$2}'
 
-format:	## Run code autoformatters (black).
-	pre-commit install
-	git ls-files | xargs pre-commit run black --files
+format:	## Run code formatters (ruff).
+	uv run ruff format llama_index tests examples
+	uv run ruff check --select I --fix llama_index tests examples
 
-lint:	## Run linters: pre-commit (black, ruff, codespell) and mypy
-	pre-commit install && git ls-files | xargs pre-commit run --show-diff-on-failure --files
+lint:	## Run linters and type checks: ruff and mypy.
+	uv run ruff check llama_index tests examples
+	uv run ruff format --check llama_index tests examples
+	uv run mypy llama_index
+	uv run mypy tests
 
-test:	## Run tests via pytest.
-	pytest tests
-
-watch-docs:	## Build and watch documentation.
-	sphinx-autobuild docs/ docs/_build/html --open-browser --watch $(GIT_ROOT)/llama_index/
+test:	## Run the tests and the examples via pytest.
+	uv run pytest tests
