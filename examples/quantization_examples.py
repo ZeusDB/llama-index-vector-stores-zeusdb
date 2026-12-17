@@ -17,7 +17,7 @@ load_dotenv()
 
 # Configure OpenAI
 Settings.embed_model = OpenAIEmbedding(model="text-embedding-3-small")
-Settings.llm = OpenAI(model="gpt-4")  # ✅ Fixed: Changed from gpt-5 to gpt-4
+Settings.llm = OpenAI(model="gpt-4")
 
 print("=" * 70)
 print("ZeusDB Product Quantization Examples")
@@ -35,7 +35,7 @@ print()
 # Configure quantization for memory efficiency
 quantization_config = {
     "type": "pq",  # Product Quantization
-    "subvectors": 8,  # Divide 1536-dim into 8 subvectors
+    "subvectors": 128,  # Divide 1536-dim into 128 subvectors
     "bits": 8,  # 256 centroids per subvector (2^8)
     "training_size": 1000,  # Minimum: 1000 (required by backend)
     "storage_mode": "quantized_only",  # Memory-optimized mode
@@ -157,34 +157,34 @@ configs = [
         "name": "High Compression (Memory Optimized)",
         "config": {
             "type": "pq",
-            "subvectors": 16,
+            "subvectors": 128,
             "bits": 6,
             "training_size": 1000,
             "storage_mode": "quantized_only",
         },
-        "description": "~32x compression, lowest memory usage",
+        "description": "Highest compression of the three, lowest memory use",
     },
     {
         "name": "Balanced (Recommended)",
         "config": {
             "type": "pq",
-            "subvectors": 8,
+            "subvectors": 192,
             "bits": 8,
             "training_size": 1000,
             "storage_mode": "quantized_only",
         },
-        "description": "~16x compression, good accuracy/memory balance",
+        "description": "Balanced compression and accuracy",
     },
     {
         "name": "High Accuracy (Keep Raw Vectors)",
         "config": {
             "type": "pq",
-            "subvectors": 4,
+            "subvectors": 384,
             "bits": 8,
             "training_size": 1000,
             "storage_mode": "quantized_with_raw",
         },
-        "description": "~4x compression, keeps raw vectors",
+        "description": "Least compression of the three, keeps raw vectors",
     },
 ]
 
@@ -257,7 +257,7 @@ monitor_vs = ZeusDBVectorStore(
     index_type="hnsw",
     quantization_config={
         "type": "pq",
-        "subvectors": 8,
+        "subvectors": 128,
         "bits": 8,
         "training_size": 1000,
         "storage_mode": "quantized_only",
@@ -348,13 +348,13 @@ print("=" * 70)
 print("Summary: Product Quantization Benefits")
 print("=" * 70)
 print()
-print("✅ Memory Reduction: 4x-256x depending on configuration")
+print("✅ Memory Reduction: set by subvectors and the storage mode")
 print("✅ Automatic Training: Triggers at configured threshold (minimum 1000)")
 print("✅ Transparent Search: Works seamlessly with quantized vectors")
 print("✅ Monitoring: Track training progress and quantization status")
 print()
 print("💡 Recommendations:")
-print("  • Start with balanced config (subvectors=8, bits=8)")
+print("  • Start with the balanced config (subvectors=192, bits=8)")
 print("  • Use 'quantized_only' for maximum memory savings")
 print("  • Set training_size to 1000-10000 based on dataset size")
 print("  • Monitor training progress with get_training_progress()")

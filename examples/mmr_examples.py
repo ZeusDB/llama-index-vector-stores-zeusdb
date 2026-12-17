@@ -142,7 +142,7 @@ print()
 
 print("Lambda controls the relevance-diversity tradeoff:")
 print("  • lambda=1.0: Pure relevance (like standard search)")
-print("  • lambda=0.5: Balanced (default)")
+print("  • lambda=0.7: Slightly favors relevance (default)")
 print("  • lambda=0.0: Maximum diversity")
 print()
 

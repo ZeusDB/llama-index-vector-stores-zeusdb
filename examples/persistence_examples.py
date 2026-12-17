@@ -150,7 +150,7 @@ print()
 print("Creating quantized index...")
 quantization_config = {
     "type": "pq",
-    "subvectors": 8,
+    "subvectors": 128,
     "bits": 8,
     "training_size": 1000,
     "storage_mode": "quantized_only",
@@ -237,12 +237,6 @@ else:
     print("  ⚠️  Quantization state differs:")
     print(f"     Original: is_quantized={orig_quantized}, mode={orig_storage}")
     print(f"     Loaded:   is_quantized={loaded_quantized}, mode={loaded_storage}")
-    print()
-    print("  ℹ️  Known Limitation (Current Release):")
-    print("     Quantized indexes load in raw vector mode.")
-    print("     Training state and config are preserved.")
-    print("     Search works perfectly, just without memory compression.")
-    print("     This will be fixed in the next ZeusDB release.")
     print()
 
 if (
@@ -361,6 +355,7 @@ for path in test_paths:
     if Path(path).exists():
         try:
             shutil.rmtree(path)
+            Path(f"{path}.zdblock").unlink(missing_ok=True)
             print(f"  ✅ Removed: {path}")
         except Exception as e:
             print(f"  ⚠️  Failed to remove {path}: {e}")
@@ -377,7 +372,8 @@ print("=" * 70)
 print()
 print("✅ Complete state preservation - vectors, metadata, HNSW graph")
 print("✅ Quantization support - PQ models and training state preserved")
-print("✅ Cross-platform compatibility - portable between systems")
+print("✅ Compatibility - an index saved with zeusdb 0.3.0 or later opens with")
+print("   zeusdb 0.3.0 or later")
 print("✅ Directory structure - organized file layout (.zdb directory)")
 print("✅ Direct querying - use vector_store.query() after loading")
 print()
@@ -387,10 +383,11 @@ print("  • Quantized indexes preserve compression models and training state")
 print("  • Loaded indexes are ready for immediate use via .query()")
 print("  • Use save_index() and load_index() class method")
 print()
-print("⚠️  Note on LlamaIndex Integration:")
-print("  • ZeusDB doesn't store full text (only embeddings + metadata)")
-print("  • Use vector_store.query() directly instead of VectorStoreIndex")
-print("  • For full LlamaIndex integration, store documents separately")
+print("💡 LlamaIndex Integration:")
+print("  • The store keeps each node's text, metadata and embedding")
+print("  • VectorStoreIndex.from_vector_store(loaded_store) gives a full index")
+print("  • StorageContext.persist() saves the index, and")
+print("    ZeusDBVectorStore.from_persist_dir() loads it again")
 print()
 print("📚 Persistence is essential for:")
 print("  • Production deployments with long-lived indexes")

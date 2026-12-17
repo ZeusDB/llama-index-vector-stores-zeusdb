@@ -1,4 +1,4 @@
-# examples/delete_examples.py
+# examples/delete_records_examples.py
 from dotenv import load_dotenv
 
 from llama_index.core import Document, Settings, StorageContext, VectorStoreIndex
@@ -36,7 +36,6 @@ documents = [
 index = VectorStoreIndex.from_documents(documents, storage_context=storage_context)
 
 print("=== ZeusDB Delete Operation Tests ===\n")
-print("  Note: ZeusDB HNSW only supports deletion by node ID\n")
 
 # Show initial state
 retriever = index.as_retriever(similarity_top_k=10)
@@ -47,20 +46,24 @@ print(f"Initial state: {len(results)} documents, {initial_count} vectors")
 for node in results:
     print(f"  - {node.node.ref_doc_id} (node_id: {node.node.node_id[:8]}...)")
 
-# Test 1: delete() by ref_doc_id - Should fail
+# Test 1: delete_ref_doc() by ref_doc_id
 print("\n" + "=" * 60)
-print("Test 1: Delete by ref_doc_id (NOT SUPPORTED)")
+print("Test 1: Delete by ref_doc_id")
 print("=" * 60)
-try:
-    index.delete_ref_doc(ref_doc_id="doc_alpha_1", delete_from_docstore=False)
-    print("❌ FAIL: Should have raised NotImplementedError")
-except NotImplementedError as e:
-    print("✅ PASS: Correctly raised NotImplementedError")
-    print(f"   Message: {str(e)[:80]}...")
+
+before_count = vector_store.get_vector_count()
+index.delete_ref_doc(ref_doc_id="doc_alpha_1", delete_from_docstore=True)
+after_count = vector_store.get_vector_count()
+remaining_docs = {node.node.ref_doc_id for node in retriever.retrieve("document")}
+
+if after_count == before_count - 1 and "doc_alpha_1" not in remaining_docs:
+    print(f"✅ PASS: doc_alpha_1 removed ({before_count} → {after_count} vectors)")
+else:
+    print(f"❌ FAIL: Expected doc_alpha_1 gone, got {sorted(remaining_docs)}")
 
 # Test 2: delete_nodes() by ID - Should work
 print("\n" + "=" * 60)
-print("Test 2: Delete by Node ID (SUPPORTED)")
+print("Test 2: Delete by Node ID")
 print("=" * 60)
 
 results = retriever.retrieve("document")
@@ -93,27 +96,31 @@ if results:
     else:
         print(f"❌ FAIL: Expected {len(results) - 1} docs, got {len(new_results)}")
 
-# Test 3: delete_nodes() with filters - Should fail
+# Test 3: delete_nodes() with filters
 print("\n" + "=" * 60)
-print("Test 3: Delete with Filters (NOT SUPPORTED)")
+print("Test 3: Delete with Filters")
 print("=" * 60)
 
 filters = MetadataFilters.from_dicts(
     [{"key": "project", "value": "beta", "operator": FilterOperator.EQ}]
 )
 
-try:
-    vector_store.delete_nodes(filters=filters)
-    print("❌ FAIL: Should have raised NotImplementedError")
-except NotImplementedError as e:
-    print("✅ PASS: Correctly raised NotImplementedError")
-    print(f"   Message: {str(e)[:80]}...")
+before_count = vector_store.get_vector_count()
+vector_store.delete_nodes(filters=filters)
+after_count = vector_store.get_vector_count()
+remaining_projects = {
+    node.node.metadata.get("project") for node in retriever.retrieve("document")
+}
+
+if "beta" not in remaining_projects:
+    print(f"✅ PASS: Project beta removed ({before_count} → {after_count} vectors)")
+else:
+    print(f"❌ FAIL: Expected project beta gone, got {sorted(remaining_projects)}")
 
 # Summary
 print("\n" + "=" * 60)
 print("Summary")
 print("=" * 60)
-print("✅ delete_nodes(node_ids=[...]) works correctly")
-print("✅ delete(ref_doc_id='...') correctly raises NotImplementedError")
-print("✅ delete_nodes(filters=...) correctly raises NotImplementedError")
-print("\n📝 Recommendation: Track node IDs at application level for deletion")
+print("✅ delete_ref_doc(ref_doc_id='...') removes a document's nodes")
+print("✅ delete_nodes(node_ids=[...]) removes nodes by ID")
+print("✅ delete_nodes(filters=...) removes the nodes that match the filters")

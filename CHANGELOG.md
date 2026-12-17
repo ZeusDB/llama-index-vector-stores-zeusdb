@@ -8,6 +8,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `ZeusDBVectorStore.from_persist_dir` loads an index that `StorageContext.persist` saved.
+- `get_nodes` and `aget_nodes` return nodes by id, by filter, or all of them.
+
+### Changed
+
+- Requires `zeusdb>=0.3.0,<0.4.0` and `llama-index-core>=0.14.6,<0.15`, and supports Python 3.10 to 3.15.
+- Relevance scores are higher for closer matches in every distance metric. Under `cosine` the score is the cosine similarity, under `dot` the inner product, and under `l2` and `l1` it is `1 / (1 + distance)`. If you set a similarity cutoff, set it again for these scores.
+- The store keeps each node's content, so a query returns nodes and `VectorStoreIndex.from_vector_store` loads an index from the store alone.
+- Adding nodes raises `ValueError` before anything is stored where a node has no embedding, two nodes share an id, or metadata holds a value ZeusDB does not store, naming the node, the key and the type.
+- Adding nodes raises `ValueError` where ZeusDB refuses a node, stating how many nodes it stored and giving each of its reasons.
+- `MetadataFilters` combine with `AND`, `OR` and `NOT` and nest, and select the nodes LlamaIndex's `SimpleVectorStore` selects. `NE` and `NIN` match a node that lacks the key.
+- `IS_EMPTY` matches a missing key, `None`, an empty string and an empty list, and `TEXT_MATCH` matches a case-sensitive substring of a string value.
+- A filter ZeusDB cannot evaluate raises `ValueError` naming it, such as `TEXT_MATCH_INSENSITIVE`, a range on a value that is not a number, or a value of `None` outside `IS_EMPTY`.
+- A query's `doc_ids` and `node_ids` restrict the search to those documents and nodes.
+- `delete(ref_doc_id)` and `delete_nodes` with filters remove the matching nodes, so `delete_ref_doc`, `update_ref_doc`, `refresh_ref_docs` and `IngestionPipeline` upserts remove a document's nodes.
+- The store reads its distance metric from the index it holds, accepts `cosine`, `dot`, `l2` and `l1` with the aliases `euclidean` and `manhattan`, and raises `ValueError` for any other name or for a `distance` that disagrees with the index.
+- Query modes other than `DEFAULT` and `MMR` raise `ValueError`, a query with no embedding raises `ValueError`, and `similarity_top_k` sizes a dense search.
+- MMR takes a list, a tuple or an array as the query, returns at most `similarity_top_k` nodes, and scores them as a plain search does.
+- `save_index`, `get_vector_count`, `get_zeusdb_stats`, `info` and the quantization getters raise ZeusDB's error with its reason, and `save_index` returns `True` once the index is saved.
+- An operation that fails logs one record, and no log record holds a vector.
+- `class_name()` returns `ZeusDBVectorStore`.
+
+### Removed
+
+- The `dev` extra. The development tools form a `dev` dependency group, which the published package does not carry.
+
+---
+
 ## [0.1.4] - 2025-10-30
 
 ### Changed
@@ -46,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Delete examples - Added `examples/delete_examples.py` demonstrating supported deletion operations and workarounds.
+- Delete examples - Added `examples/delete_records_examples.py` demonstrating supported deletion operations and workarounds.
 - Test coverage - Added tests for ID-based deletion and proper error handling for unsupported operations.
 - Addeed Product **Quantization (PQ) support** - Full support for memory-efficient vector compression with automatic training
 - **Persistence Support**: Complete save/load functionality for ZeusDB indexes
@@ -90,21 +122,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trusted Publishing workflow for PyPI releases via GitHub Actions.
 - Build validation workflow to check distributions without publishing.
 - Documentation updates including project description and setup instructions.
-
----
-
-## [Unreleased]
-
-### Added
-<!-- Add new features here -->
-
-### Changed
-<!-- Add changed behavior here -->
-
-### Fixed
-<!-- Add bug fixes here -->
-
-### Removed
-<!-- Add removals/deprecations here -->
 
 ---

@@ -20,7 +20,10 @@ from dotenv import load_dotenv
 
 from llama_index.core import Settings
 from llama_index.core.schema import TextNode
-from llama_index.core.vector_stores.types import VectorStoreQuery
+from llama_index.core.vector_stores.types import (
+    VectorStoreQuery,
+    VectorStoreQueryMode,
+)
 from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.vector_stores.zeusdb import ZeusDBVectorStore
 
@@ -291,22 +294,19 @@ async def example_error_handling():
     print(f"Added {len(node_ids)} documents")
     print()
 
-    # Demonstrate handling of unsupported operation
-    print("Testing unsupported delete by ref_doc_id...")
+    # Demonstrate handling of an unsupported query mode
+    print("Testing an unsupported query mode...")
     try:
-        await vector_store.adelete(ref_doc_id="some_doc")
-        print("  ❌ Should have raised NotImplementedError")
-    except NotImplementedError as e:
+        await vector_store.aquery(
+            VectorStoreQuery(
+                query_embedding=embed_model.get_text_embedding("Document"),
+                similarity_top_k=2,
+                mode=VectorStoreQueryMode.SPARSE,
+            )
+        )
+        print("  ❌ Should have raised ValueError")
+    except ValueError as e:
         print(f"  ✅ Correctly caught error: {str(e)[:60]}...")
-    print()
-
-    # Test unsupported clear operation
-    print("Testing unsupported clear operation...")
-    try:
-        await vector_store.aclear()
-        print("  ❌ Should have raised NotImplementedError")
-    except NotImplementedError as e:
-        print(f"  ✅ Correctly caught error: {str(e)[:50]}...")
     print()
 
     # Demonstrate successful delete by node IDs
@@ -341,6 +341,12 @@ async def example_error_handling():
 
     success_count = sum(1 for r in results if isinstance(r, dict) and r.get("success"))
     print(f"  ✅ {success_count}/{len(queries)} queries succeeded")
+    print()
+
+    # Remove every node
+    print("Clearing the store asynchronously...")
+    await vector_store.aclear()
+    print(f"  ✅ Cleared. Remaining: {vector_store.get_vector_count()}")
     print()
 
     print(f"✅ Example 4 completed. Final count: {vector_store.get_vector_count()}")
@@ -436,12 +442,12 @@ async def main():
         print("  • Quick prototypes and experiments")
         print()
         print("📚 Available async methods:")
-        # print("  • aadd(nodes) - Add nodes asynchronously")
         print("  • async_add(nodes) - Add nodes asynchronously")
         print("  • aquery(query) - Query asynchronously")
-        print("  • adelete_nodes(node_ids) - Delete by IDs asynchronously")
-        print()
-        print("⚠️  Note: aclear() not yet implemented in ZeusDB backend")
+        print("  • adelete(ref_doc_id) - Delete a document's nodes asynchronously")
+        print("  • adelete_nodes(node_ids, filters) - Delete nodes asynchronously")
+        print("  • aget_nodes(node_ids, filters) - Get nodes asynchronously")
+        print("  • aclear() - Remove every node asynchronously")
         print()
 
     except Exception as e:
